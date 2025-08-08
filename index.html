@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Hack Cayo Perico
+
+  </title>
+  <style>
+    body {
+      background-color: black;
+      color: white;
+      font-family: 'Courier New', monospace;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      user-select: none;
+    }
+
+    .hack-screen {
+      border: 6px solid #0033cc;
+      padding: 30px;
+      background-color: #000;
+      text-align: center;
+      max-width: 95vw;
+      max-height: 95vh;
+      overflow: auto;
+    }
+
+    .title {
+      color: cyan;
+      font-size: 24px;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      color: #339999;
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    .ip-address {
+      font-size: 36px;
+      color: red;
+      margin-bottom: 15px;
+    }
+
+    .timer {
+      font-size: 24px;
+      color: #00ff00;
+      margin-bottom: 20px;
+    }
+
+    .matrix {
+      display: grid;
+      grid-template-columns: repeat(12, 60px);
+      gap: 6px;
+      justify-content: center;
+      font-size: 24px;
+    }
+
+    .cell {
+      width: 60px;
+      height: 60px;
+      line-height: 60px;
+      text-align: center;
+      border: 1px solid transparent;
+    }
+
+    .selected {
+      background-color: red;
+      color: white;
+      border: 1px solid white;
+    }
+
+    .cursor {
+      border: 2px solid cyan;
+    }
+
+    .result {
+      margin-top: 20px;
+      font-size: 24px;
+    }
+
+    .success {
+      color: lime;
+    }
+
+    .fail {
+      color: orange;
+    }
+  </style>
+</head>
+<body>
+  <div class="hack-screen">
+    <div class="title">CONNECTING TO THE HOST</div>
+    <div class="subtitle">COMPROMISING GLOBAL SECURITY ONE SLIP AT A TIME</div>
+    <div class="ip-address" id="ip">00.00.00.00</div>
+    <div class="timer" id="timer">00:59:509</div>
+    <div class="matrix" id="matrix"></div>
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    const linhas = 8;
+    const colunas = 12;
+    let senha = [];
+    let selected = [];
+    let cursor = { row: 0, col: 0 };
+    let matrix = [];
+    let respostaLinha = 0;
+    let respostaColuna = 0;
+
+    const matrixEl = document.getElementById("matrix");
+    const resultEl = document.getElementById("result");
+    const ipEl = document.getElementById("ip");
+
+    function gerarSenha() {
+      senha = Array.from({ length: 4 }, () => Math.floor(Math.random() * 100));
+      const ip = senha.map(num => num.toString().padStart(2, '0')).join('.');
+      ipEl.textContent = ip;
+    }
+
+    function gerarMatriz() {
+      matrixEl.innerHTML = '';
+      matrix = [];
+
+      gerarSenha();
+
+      respostaLinha = Math.floor(Math.random() * linhas);
+      respostaColuna = 0;
+
+      for (let i = 0; i < linhas; i++) {
+        let linha = [];
+        for (let j = 0; j < colunas; j++) {
+          let valor = Math.floor(Math.random() * 100);
+
+          // Inserir a senha
+          if (i === respostaLinha && j >= respostaColuna && j < respostaColuna + 4) {
+            valor = senha[j - respostaColuna];
+          }
+
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.textContent = valor.toString().padStart(2, '0');
+          cell.dataset.value = valor;
+          cell.dataset.row = i;
+          cell.dataset.col = j;
+
+          matrixEl.appendChild(cell);
+          linha.push(cell);
+        }
+        matrix.push(linha);
+      }
+
+      // Centralizar o cursor
+      cursor = {
+        row: Math.floor(linhas / 2),
+        col: Math.floor((colunas - 4) / 2)
+      };
+
+      selected = [];
+      atualizarCursor();
+    }
+
+    function atualizarCursor() {
+      document.querySelectorAll('.cell').forEach(cell => {
+        cell.classList.remove('cursor');
+      });
+
+      for (let i = 0; i < 4; i++) {
+        const col = cursor.col + i;
+        if (col < colunas) {
+          matrix[cursor.row][col].classList.add('cursor');
+        }
+      }
+    }
+
+    function moverCursor(direcao) {
+      const passo = 4;
+      if (direcao === 'a') cursor.col = Math.max(0, cursor.col - passo);
+      if (direcao === 'd') cursor.col = Math.min(colunas - 4, cursor.col + passo);
+      if (direcao === 's') cursor.row = Math.min(linhas - 1, cursor.row + 1);
+      if (direcao === 'w') cursor.row = Math.max(0, cursor.row - 1);
+
+      atualizarCursor();
+    }
+
+    function selecionarAtual() {
+      if (selected.length >= 4) return;
+
+      const numerosSelecionados = [];
+      for (let i = 0; i < 4; i++) {
+        const col = cursor.col + i;
+        const cell = matrix[cursor.row][col];
+        cell.classList.add('selected');
+        numerosSelecionados.push(parseInt(cell.dataset.value));
+      }
+
+      selected = numerosSelecionados;
+      verificarSenha();
+    }
+
+    function verificarSenha() {
+      const correto = selected.every((val, idx) => val === senha[idx]);
+      if (correto) {
+        resultEl.textContent = "HACK BEM-SUCEDIDO!";
+        resultEl.className = "result success";
+      } else {
+        resultEl.textContent = "FALHA NO HACK!";
+        resultEl.className = "result fail";
+      }
+
+      setTimeout(() => {
+        reiniciar();
+      }, 2500);
+    }
+
+    function reiniciar() {
+      selected = [];
+      resultEl.textContent = '';
+      gerarMatriz();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      const tecla = e.key.toLowerCase();
+      if (['w', 'a', 's', 'd'].includes(tecla)) moverCursor(tecla);
+      if (tecla === 'enter') selecionarAtual();
+    });
+
+    // Timer
+    let tempo = 59.509;
+    const timer = document.getElementById("timer");
+
+    function atualizarTimer() {
+      tempo -= 0.017;
+      if (tempo <= 0) {
+        timer.textContent = "00:00:000";
+        clearInterval(interval);
+        resultEl.textContent = "TEMPO ESGOTADO!";
+        resultEl.className = "result fail";
+      } else {
+        const segundos = Math.floor(tempo);
+        const milissegundos = Math.floor((tempo - segundos) * 1000);
+        timer.textContent = `00:${segundos.toString().padStart(2, "0")}:${milissegundos.toString().padStart(3, "0")}`;
+      }
+    }
+
+    const interval = setInterval(atualizarTimer, 17);
+
+    // MOVIMENTO AUTOMÁTICO DE 4 EM 4
+    function moverMatrizParaEsquerdaDe4() {
+      for (let i = 0; i < linhas; i++) {
+        const valores = matrix[i].map(cell => parseInt(cell.dataset.value));
+        const grupo = valores.splice(0, 4);
+        valores.push(...grupo);
+
+        for (let j = 0; j < colunas; j++) {
+          const cell = matrix[i][j];
+          const novoValor = valores[j];
+          cell.textContent = novoValor.toString().padStart(2, '0');
+          cell.dataset.value = novoValor;
+        }
+      }
+    }
+
+    setInterval(moverMatrizParaEsquerdaDe4, 2000); // A cada 2 segundos
+
+    gerarMatriz();
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
